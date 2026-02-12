@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文組科系探索：你的潛能在哪裡？</title>
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --secondary: #50E3C2;
+            --bg: #F5F7FA;
+            --text: #333;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Helvetica, Arial, "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+
+        p {
+            line-height: 1.6;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary), #357ABD);
+            color: white;
+            padding: 15px 40px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: none;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 144, 226, 0.4);
+        }
+
+        .option-btn {
+            background: white;
+            color: var(--text);
+            border: 2px solid #eee;
+            text-align: left;
+            padding: 15px 20px;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary);
+            background-color: #f0f7ff;
+            color: var(--primary);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #eee;
+            border-radius: 5px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--secondary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .result-tag {
+            background-color: #e3f2fd;
+            color: var(--primary);
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+
+        .blind-spot {
+            background-color: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 15px;
+            text-align: left;
+            margin-top: 20px;
+            font-size: 0.95em;
+        }
+
+        .blind-spot h4 {
+            margin-top: 0;
+            color: #856404;
+        }
+
+        /* Fade in animation */
+        .fade-in {
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="start-screen">
+        <h1>🔍 大學文組科系探索</h1>
+        <p>這不是考試，沒有標準答案。<br>請根據你「最直覺」的反應，探索適合你的文組領域。<br>測驗將分析你的性格優勢，並指出你可能忽略的盲點。</p>
+        <button class="btn" onclick="startQuiz()">開始測驗</button>
+    </div>
+
+    <div class="container hidden" id="quiz-screen">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress"></div>
+        </div>
+        <h2 id="question-text">題目載入中...</h2>
+        <div id="options-container">
+            </div>
+    </div>
+
+    <div class="container hidden" id="result-screen">
+        <div class="result-tag">你的測驗結果</div>
+        <h1 id="result-title">分析中...</h1>
+        <p id="result-desc"></p>
+        
+        <div class="blind-spot">
+            <h4>⚠️ 注意你的盲點：</h4>
+            <p id="blind-spot-text"></p>
+        </div>
+
+        <div style="margin-top: 30px; text-align: left;">
+            <h3>推薦科系：</h3>
+            <ul id="recommend-list" style="color: #555;"></ul>
+        </div>
+
+        <button class="btn" onclick="location.reload()" style="margin-top: 20px;">再測一次</button>
+    </div>
+
+    <script>
+        // 設定五大領域類別
+        // A: 商管財經, B: 法政社會, C: 外語傳播, D: 教育心理, E: 設計藝術
+        const categories = {
+            A: { name: "商管財經型", desc: "你對數字敏感，喜歡用邏輯解決問題，重視效率與資源分配。", blindSpot: "不要以為讀商就能賺大錢。這行非常重視「數學能力」與「人際手腕」，且競爭極其激烈，若沒有考取證照或頂尖學歷，起薪差異會很大。", majors: ["財務金融", "會計", "國際企業", "資訊管理", "經濟學"] },
+            B: { name: "法政社會型", desc: "你重視邏輯思辨、公平正義，喜歡探討社會議題與制度。", blindSpot: "電視劇裡的律師都在法庭辯論，但現實中 80% 的時間都在讀枯燥的判例與寫文件。如果你不喜歡大量閱讀與背誦，這條路會非常痛苦。", majors: ["法律", "政治", "公共行政", "社會學", "地政"] },
+            C: { name: "外語傳播型", desc: "你擅長表達與溝通，對異國文化或新媒體趨勢有高度興趣。", blindSpot: "「英文好」只是基本工具，不是專業。如果不搭配第二專長（如行銷、程式、貿易），很容易變成單純的翻譯機器，薪資天花板較低。", majors: ["外文/應用外語", "新聞傳播", "廣告公關", "數位媒體"] },
+            D: { name: "教育心理型", desc: "你有同理心，喜歡與人互動，樂於幫助他人成長或解決心理困擾。", blindSpot: "有愛心是好事，但這類工作往往需要極高的「情緒勞動」。心理師與老師的養成期非常長（常需研究所），且初期薪資回報較慢。", majors: ["心理學", "教育", "特殊教育", "社會工作"] },
+            E: { name: "設計藝術型", desc: "你有獨特的美感與創意，喜歡從無到有創造具體的作品。", blindSpot: "設計不只是畫畫，更多時候是在「解決客戶的問題」與「妥協」。熬夜趕圖是常態，若沒有商業思維，很容易變成廉價勞工。", majors: ["視覺傳達", "工業設計", "建築/景觀", "藝術設計"] }
+        };
+
+        // 題目設計 (12題)
+        const questions = [
+            {
+                q: "1. 當你要完成一個小組報告時，你通常最想擔任哪個角色？",
+                options: [
+                    { text: "統籌進度、分配工作，確保大家準時完成。", type: "A" },
+                    { text: "負責查資料、確認內容邏輯有沒有漏洞。", type: "B" },
+                    { text: "負責上台報告，把內容講得生動有趣。", type: "C" },
+                    { text: "負責美編、做投影片，讓畫面好看。", type: "E" }
+                ]
+            },
+            {
+                q: "2. 看到一則具爭議的社會新聞（例如博愛座爭議），你的第一反應是？",
+                options: [
+                    { text: "思考這件事背後的法律規範或制度哪裡有問題。", type: "B" },
+                    { text: "觀察網友的留言風向，思考媒體是怎麼報導的。", type: "C" },
+                    { text: "同理當事人的心情，覺得雙方都有難處。", type: "D" },
+                    { text: "這對經濟或商業運作有什麼影響嗎？好像還好。", type: "A" }
+                ]
+            },
+            {
+                q: "3. 如果必須從事以下一種打工，你會選擇？",
+                options: [
+                    { text: "家教老師，教導學生解題。", type: "D" },
+                    { text: "網拍小編，想文案推銷商品。", type: "C" },
+                    { text: "會計助理，整理發票跟數據。", type: "A" },
+                    { text: "海報設計，幫店家畫宣傳單。", type: "E" }
+                ]
+            },
+            {
+                q: "4. 你比較擅長處理哪種資訊？",
+                options: [
+                    { text: "數字、圖表、金錢計算。", type: "A" },
+                    { text: "文字條文、邏輯推論。", type: "B" },
+                    { text: "圖像、色彩、空間結構。", type: "E" },
+                    { text: "人的情緒、語言的微表情。", type: "D" }
+                ]
+            },
+            {
+                q: "5. 朋友心情不好找你訴苦，你通常會？",
+                options: [
+                    { text: "靜靜傾聽，給他安慰與陪伴。", type: "D" },
+                    { text: "理性分析問題，幫他想解決辦法。", type: "A" },
+                    { text: "幫他罵對方，或是帶他去轉移注意力。", type: "C" },
+                    { text: "覺得有點煩，但也許可以畫張圖或寫張卡片給他。", type: "E" }
+                ]
+            },
+            {
+                q: "6. 對於「賺錢」這件事，你的想法比較接近？",
+                options: [
+                    { text: "很重要，我希望能透過投資理財致富。", type: "A" },
+                    { text: "錢夠用就好，我比較在意工作是否有意義或正義。", type: "B" },
+                    { text: "希望能靠自己的創意或名氣變現。", type: "C" },
+                    { text: "希望能有一份穩定的收入支持我的生活。", type: "D" }
+                ]
+            },
+            {
+                q: "7. 在學校選修課，你對哪種課程比較有興趣？",
+                options: [
+                    { text: "各國文化與旅遊對話。", type: "C" },
+                    { text: "投資理財初探。", type: "A" },
+                    { text: "法律常識與公民生活。", type: "B" },
+                    { text: "心理學與自我探索。", type: "D" }
+                ]
+            },
+            {
+                q: "8. 看到一個設計很醜的招牌，你會？",
+                options: [
+                    { text: "很想幫他重新排版配色。", type: "E" },
+                    { text: "思考這樣會不會影響他的生意額。", type: "A" },
+                    { text: "沒什麼感覺，能看懂就好。", type: "B" },
+                    { text: "會想拍照發限動吐槽。", type: "C" }
+                ]
+            },
+            {
+                q: "9. 你覺得自己最強的軟實力是？",
+                options: [
+                    { text: "說服力與表演慾。", type: "C" },
+                    { text: "邏輯分析與批判思考。", type: "B" },
+                    { text: "耐心與傾聽。", type: "D" },
+                    { text: "美感與空間概念。", type: "E" }
+                ]
+            },
+            {
+                q: "10. 未來工作時，你最不能忍受的情況是？",
+                options: [
+                    { text: "工作內容一成不變，沒有與人互動。", type: "C" },
+                    { text: "缺乏邏輯，做事沒有標準流程。", type: "B" },
+                    { text: "薪水太低，付出與收穫不成正比。", type: "A" },
+                    { text: "做出很醜的東西，違背我的審美。", type: "E" }
+                ]
+            }
+        ];
+
+        let currentQuestion = 0;
+        let scores = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+
+        function startQuiz() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-text').innerText = q.q;
+            
+            const optionsDiv = document.getElementById('options-container');
+            optionsDiv.innerHTML = '';
+            
+            // 更新進度條
+            const progress = ((currentQuestion) / questions.length) * 100;
+            document.getElementById('progress').style.width = `${progress}%`;
+
+            // 動畫效果
+            const container = document.querySelector('.container');
+            container.classList.remove('fade-in');
+            void container.offsetWidth; // trigger reflow
+            container.classList.add('fade-in');
+
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn option-btn';
+                btn.innerText = opt.text;
+                btn.onclick = () => selectOption(opt.type);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function selectOption(type) {
+            scores[type]++;
+            currentQuestion++;
+
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            // 找出最高分的類別
+            let maxScore = -1;
+            let resultType = '';
+            
+            for (let type in scores) {
+                if (scores[type] > maxScore) {
+                    maxScore = scores[type];
+                    resultType = type;
+                }
+            }
+
+            // 處理同分狀況（簡單邏輯：取第一個）或預設
+            const resultData = categories[resultType];
+
+            document.getElementById('result-title').innerText = resultData.name;
+            document.getElementById('result-desc').innerText = resultData.desc;
+            document.getElementById('blind-spot-text').innerText = resultData.blindSpot;
+
+            const ul = document.getElementById('recommend-list');
+            ul.innerHTML = '';
+            resultData.majors.forEach(major => {
+                const li = document.createElement('li');
+                li.innerText = major;
+                ul.appendChild(li);
+            });
+        }
+    </script>
+</body>
+</html>
